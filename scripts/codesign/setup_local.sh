@@ -45,11 +45,20 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 3650 \
     -keyout "$WORKDIR/key.pem" -out "$WORKDIR/cert.pem" \
     -config "$WORKDIR/cert.cnf" 2>/dev/null
 
-openssl pkcs12 -export -passout pass: \
+# OpenSSL 3 (e.g. Homebrew) writes PKCS#12 with AES/PBKDF2 by default,
+# which macOS `security import` can't read ("MAC verification failed").
+# Use the legacy algorithms when available, and a throwaway non-empty
+# password (empty-password .p12 files also fail to import on macOS).
+P12_PASS="edgepad-local"
+P12_FLAGS=()
+if openssl pkcs12 -help 2>&1 | grep -q -- '-legacy'; then
+    P12_FLAGS+=(-legacy)
+fi
+openssl pkcs12 -export ${P12_FLAGS[@]+"${P12_FLAGS[@]}"} -passout "pass:$P12_PASS" \
     -inkey "$WORKDIR/key.pem" -in "$WORKDIR/cert.pem" \
     -name "$CERT_NAME" -out "$WORKDIR/cert.p12"
 
-security import "$WORKDIR/cert.p12" -k "$KEYCHAIN" -P "" \
+security import "$WORKDIR/cert.p12" -k "$KEYCHAIN" -P "$P12_PASS" \
     -T /usr/bin/codesign -T /usr/bin/security >/dev/null
 
 echo ""

@@ -29,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, EdgeDetectorDelegate {
 
     // UI
     private let overlay    = OverlayWindow()
+    private let volumeHUD  = VolumeHUD()
     private var trackpadPreview: TrackpadPreviewView?
 
     // State
@@ -37,6 +38,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, EdgeDetectorDelegate {
     private var activeDragAction: EdgeAction = .disabled
     private var savedCursorPosition: CGPoint?
     private var isEnabled = true
+
+    /// Which volume feedback to show while dragging the volume edge.
+    /// EdgePad's own bar always works; the native macOS HUD depends on a
+    /// private framework that newer macOS versions may ignore. Stored in
+    /// UserDefaults so the choice survives relaunches. Default: EdgePad's
+    /// bar on macOS 26+ or when OSDManager failed to load, native otherwise.
+    private static let volumeBarDefaultsKey = "useEdgePadVolumeBar"
+    private lazy var useEdgePadVolumeBar: Bool = {
+        if let stored = UserDefaults.standard.object(forKey: AppDelegate.volumeBarDefaultsKey) as? Bool {
+            return stored
+        }
+        let isTahoeOrLater = ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 26
+        return isTahoeOrLater || !NativeHUD.isAvailable
+    }()
 
     // Global key monitor for typing suppression
     private var keyMonitor: Any?
@@ -308,6 +323,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, EdgeDetectorDelegate {
 
         menu.addItem(.separator())
 
+        let volumeBarItem = NSMenuItem(
+            title: "Show EdgePad Volume Bar",
+            action: #selector(toggleVolumeBar),
+            keyEquivalent: ""
+        )
+        volumeBarItem.target = self
+        volumeBarItem.state = useEdgePadVolumeBar ? .on : .off
+        volumeBarItem.toolTip = "On: EdgePad draws its own volume bar. Off: use the native macOS volume HUD."
+        menu.addItem(volumeBarItem)
+
         let toggle = NSMenuItem(
             title: isEnabled ? "Disable EdgePad" : "Enable EdgePad",
             action: #selector(toggleEnabled),
@@ -321,6 +346,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, EdgeDetectorDelegate {
         menu.addItem(quit)
 
         statusItem.menu = menu
+    }
+
+    @objc private func toggleVolumeBar() {
+        useEdgePadVolumeBar.toggle()
+        UserDefaults.standard.set(useEdgePadVolumeBar, forKey: Self.volumeBarDefaultsKey)
+        NSLog("[APP] volume bar → \(useEdgePadVolumeBar ? "EdgePad" : "native OSD")")
+        if !useEdgePadVolumeBar { volumeHUD.hide() }
+        refreshMenu()
+        // Preview the chosen style so the user sees the change right away.
+        showVolumeFeedback(volume.currentVolume())
+    }
+
+    /// Show visual feedback for a volume change, using either EdgePad's
+    /// own bar or the native macOS HUD depending on the menu setting.
+    private func showVolumeFeedback(_ value: Float) {
+        if useEdgePadVolumeBar {
+            volumeHUD.show(volume: value)
+        } else {
+            NativeHUD.showVolume(value)
+        }
     }
 
     @discardableResult
@@ -454,7 +499,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, EdgeDetectorDelegate {
         case .volume:
             volume.captureStartValue()
             NSLog("[APP]   start volume = \(volume.currentVolume())")
-            NativeHUD.showVolume(volume.currentVolume())
+            showVolumeFeedback(volume.currentVolume())
         case .brightness:
             brightness.captureStartValue()
             NSLog("[APP]   start brightness = \(brightness.currentBrightness())")
@@ -504,7 +549,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, EdgeDetectorDelegate {
         case .volume:
             let new = volume.applyDelta(event.delta)
             NSLog("[APP] \(event.edge) vol delta=\(String(format: "%.3f", event.delta)) → \(String(format: "%.3f", new))")
-            NativeHUD.showVolume(new)
+            showVolumeFeedback(new)
         case .brightness:
             let new = brightness.applyDelta(event.delta)
             NSLog("[APP] \(event.edge) brt delta=\(String(format: "%.3f", event.delta)) → \(String(format: "%.3f", new))")

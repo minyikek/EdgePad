@@ -40,6 +40,7 @@ Auto mode is the default behavior in the current app. It uses the frontmost app,
 - **Reading mode** - swaps the right edge from brightness to vertical scrolling and enables bottom-edge horizontal scrolling.
 - **Horizontal and vertical scrolling** - posts pixel-based scroll events with velocity amplification, sub-pixel accumulation, and momentum.
 - **Native macOS HUDs** - volume and brightness call the system OSD manager instead of drawing a clone.
+- **EdgePad volume bar** - an on-screen volume bar that follows your drag, for macOS versions where the native HUD doesn't appear. Toggle it from the menu bar with **Show EdgePad Volume Bar**.
 - **Scrub overlay** - media scrubbing gets a small click-through overlay for feedback.
 - **Typing and palm rejection** - suppresses new edge gestures shortly after typing and rejects obvious palm contacts.
 - **Adjustable sensitivity** - tune global sensitivity, individual action sensitivity, and edge-zone size from the menu-bar menu.
@@ -165,6 +166,7 @@ EdgePad is organized around a small input pipeline:
 | `BrightnessController` | Reads and writes display brightness through DisplayServices. |
 | `ScrollController` | Posts horizontal or vertical pixel scroll events with momentum. |
 | `NativeHUD` | Shows the real macOS volume and brightness HUD through OSD.framework. |
+| `VolumeHUD` | Draws EdgePad's own volume bar overlay with public AppKit APIs. |
 
 The Swift package has one executable target, `EdgePad`.
 
