@@ -25,6 +25,16 @@ final class ContextDetector: @unchecked Sendable {
         "com.brave.Browser", "com.microsoft.edgemac", "com.operasoftware.Opera",
     ]
 
+    /// Browsers that switch tabs with Ctrl+Tab / Ctrl+Shift+Tab. A superset
+    /// of `browserApps` so adding Arc / Vivaldi here doesn't change media
+    /// detection for them.
+    private static let tabSwitchApps: Set<String> = browserApps.union([
+        "company.thebrowser.Browser",   // Arc
+        "com.vivaldi.Vivaldi",
+        "com.google.Chrome.canary",
+        "com.apple.SafariTechnologyPreview",
+    ])
+
     /// Electron-based chat apps that frequently embed playable video
     /// (Discord attachments, Slack media uploads, Teams recordings, Telegram
     /// / WhatsApp messages). Treated the same as `browserApps`: only counts
@@ -139,7 +149,16 @@ final class ContextDetector: @unchecked Sendable {
         switch edge {
         case .top:
             // Scrub only makes sense when there's actually a video timeline.
-            action = media ? .mediaScrub : .disabled
+            // In a browser with nothing playing, the top edge switches tabs
+            // instead of sitting idle. (AppDelegate still promotes to scrub
+            // if an AX slider is under the cursor.)
+            if media {
+                action = .mediaScrub
+            } else if isBrowserFrontmost() {
+                action = .tabSwitch
+            } else {
+                action = .disabled
+            }
         case .left:
             // Volume is universal — works in any context.
             action = .volume
@@ -158,6 +177,11 @@ final class ContextDetector: @unchecked Sendable {
         }
         NSLog("[CTX] \(edge.rawValue) -> \(action.rawValue) media=\(media)")
         return action
+    }
+
+    private func isBrowserFrontmost() -> Bool {
+        guard let bid = NSWorkspace.shared.frontmostApplication?.bundleIdentifier else { return false }
+        return Self.tabSwitchApps.contains(bid)
     }
 
     // MARK: - Media detection
@@ -188,7 +212,7 @@ final class ContextDetector: @unchecked Sendable {
         // keyboard focus — which, after the user clicks the video to
         // start it, is the video player itself.
         if (Self.browserApps.contains(bid) || Self.chatApps.contains(bid))
-            && AudioActivity.isPlaying() {
+            && AudioActivity.isPlaying(fromApp: bid) {
             NSLog("[CTX] \(bid) + audio playing → media")
             return true
         }

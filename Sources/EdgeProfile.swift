@@ -21,6 +21,7 @@ public enum EdgeAction: String, Sendable, CaseIterable {
     case mediaScrub        // top edge in both profiles
     case scrollVertical    // right edge in Reading (replaces brightness)
     case scrollHorizontal  // bottom edge in both profiles
+    case tabSwitch         // top edge in Auto when a browser is frontmost and nothing is playing
     case disabled
 }
 

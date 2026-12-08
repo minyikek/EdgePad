@@ -26,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, EdgeDetectorDelegate {
     private let brightness = BrightnessController()
     private let media      = MediaController()
     private let scroll     = ScrollController()
+    private let tabs       = TabSwitchController()
 
     // UI
     private let overlay    = OverlayWindow()
@@ -464,7 +465,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, EdgeDetectorDelegate {
         var foundSlider: AXScrubber.Handle?
         if activePreset == .auto, edge == .top {
             foundSlider = AXScrubber.findSlider()
-            if foundSlider != nil, action == .disabled {
+            if foundSlider != nil, action == .disabled || action == .tabSwitch {
                 NSLog("[APP] top edge: no audio context but slider under cursor — scrubbing anyway")
                 action = .mediaScrub
             }
@@ -522,6 +523,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, EdgeDetectorDelegate {
             // overlay.showPulse(kind: .scrub, direction: 0)
         case .scrollHorizontal, .scrollVertical:
             scroll.beginGesture()
+        case .tabSwitch:
+            tabs.begin()
         case .disabled:
             break
         }
@@ -561,6 +564,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, EdgeDetectorDelegate {
             scroll.handleHorizontalEdgeDelta(event.delta)
         case .scrollVertical:
             scroll.handleVerticalEdgeDelta(event.delta)
+        case .tabSwitch:
+            tabs.handleDelta(event.delta)
         case .disabled:
             break
         }

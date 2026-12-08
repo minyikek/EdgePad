@@ -25,7 +25,7 @@ It is a native Swift menu-bar app. It reads raw trackpad contact data, classifie
 
 | Edge | Auto mode | Media mode | Reading mode |
 | --- | --- | --- | --- |
-| Top | Media scrub when EdgePad detects media context | Media scrub | Media scrub |
+| Top | Media scrub when EdgePad detects media context; browser tab switching in a browser otherwise | Media scrub | Media scrub |
 | Left | Volume | Volume | Volume |
 | Right | Brightness in media context, vertical scroll elsewhere | Brightness | Vertical scroll |
 | Bottom | Horizontal scroll outside media context | Disabled | Horizontal scroll |
@@ -35,6 +35,7 @@ Auto mode is the default behavior in the current app. It uses the frontmost app,
 ## Features
 
 - **Top-edge media scrubbing** - works wherever the focused player binds left/right arrow keys to small playhead seeks: (e.g. YouTube, Tubi, Discord). Players that don't bind arrow-key seek won't respond — EdgePad is sending arrow keypresses. For Apple Music / Podcasts / Apple TV / Spotify (which ignore arrow keys), it falls back to MediaRemote skip-15 commands; an accessibility slider drag is used on top if the page exposes one.
+- **Top-edge browser tab switching (Auto mode)** - when a browser is frontmost and nothing is playing, dragging along the top edge sends Ctrl+Tab (right, next tab) or Ctrl+Shift+Tab (left, previous tab), about one tab per eighth of the trackpad width. Works in Safari, Chrome, Firefox, Edge, Brave, Opera, Arc and Vivaldi. If a video is playing, the top edge scrubs as before.
 - **Left-edge volume control** - reads and writes the default output device through CoreAudio.
 - **Right-edge brightness control** - uses macOS DisplayServices at runtime for built-in display brightness.
 - **Reading mode** - swaps the right edge from brightness to vertical scrolling and enables bottom-edge horizontal scrolling.
